@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Competitive Intelligence Agent
 
 An agent that takes a target company + a seed list of competitors and produces
@@ -516,3 +517,7 @@ competitive-intel-agent/
     ├── test_llm_fallback.py
     └── test_report_views.py
 ```
+=======
+# Competitive-Intelligence-Agent
+>>>>>>> 3d9ab19f9ea5a0a82773ba54cdb63613f6707593
+"# Competitive-Intelligence-Agent" 
