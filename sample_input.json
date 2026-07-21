@@ -1,0 +1,34 @@
+{
+  "target": {
+    "name": "Notion",
+    "domain": "notion.so",
+    "description": "An all-in-one workspace for notes, docs, wikis, and project management."
+  },
+  "competitors": [
+    {
+      "name": "Obsidian",
+      "domain": "obsidian.md",
+      "description": "A local-first, markdown-based note-taking app built around linked notes."
+    },
+    {
+      "name": "Coda",
+      "domain": "coda.io",
+      "description": "A doc that blends spreadsheets, databases, and apps into one canvas."
+    },
+    {
+      "name": "Evernote",
+      "domain": "evernote.com",
+      "description": "One of the earliest note-taking and web-clipping apps."
+    },
+    {
+      "name": "Notion",
+      "domain": "notion.so",
+      "description": "duplicate of target, should be skipped"
+    },
+    {
+      "name": "notion.so Inc",
+      "domain": "",
+      "description": "near-duplicate name of target, should be skipped"
+    }
+  ]
+}

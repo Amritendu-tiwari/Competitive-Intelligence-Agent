@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Competitive Intelligence Agent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #F1F3EF;
+    --panel: #FFFFFF;
+    --ink: #16232B;
+    --slate: #5B6B70;
+    --hairline: #D8DDD6;
+    --stamp-teal: #1F6F5C;
+    --stamp-rust: #B0402B;
+    --stamp-amber: #A8791C;
+    --shadow: 0 1px 2px rgba(22,35,43,0.06), 0 4px 16px rgba(22,35,43,0.05);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .display { font-family: 'Space Grotesk', 'Avenir Next', sans-serif; }
+  .mono { font-family: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', monospace; }
+
+  .wrap { max-width: 880px; margin: 0 auto; padding: 40px 24px 120px; }
+
+  /* ---- Header / masthead ---- */
+  header.masthead {
+    display: flex; justify-content: space-between; align-items: flex-end;
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 14px; margin-bottom: 36px;
+  }
+  header.masthead .title { font-size: 15px; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 700; }
+  header.masthead .subtitle { font-size: 12px; color: var(--slate); letter-spacing: 0.04em; }
+
+  /* ---- Case file intake panel ---- */
+  .case-panel {
+    background: var(--panel);
+    border: 1px solid var(--hairline);
+    border-radius: 3px;
+    box-shadow: var(--shadow);
+    padding: 32px 32px 28px;
+    position: relative;
+    overflow: hidden;
+  }
+  .case-panel .eyebrow {
+    font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--slate); font-weight: 600; margin-bottom: 6px;
+  }
+  .case-panel h1 {
+    font-size: 28px; margin: 0 0 22px; font-weight: 700; letter-spacing: -0.01em;
+  }
+  .field { margin-bottom: 18px; }
+  .field label {
+    display: block; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--slate); font-weight: 600; margin-bottom: 6px;
+  }
+  .field input[type=text], .field textarea {
+    width: 100%; border: 1px solid var(--hairline); border-radius: 2px;
+    background: #FAFBF9; padding: 11px 12px; font-size: 15px; color: var(--ink);
+    font-family: inherit;
+  }
+  .field input[type=text]:focus, .field textarea:focus {
+    outline: none; border-color: var(--stamp-teal);
+    box-shadow: 0 0 0 3px rgba(31,111,92,0.12);
+  }
+  .field .hint { font-size: 12px; color: var(--slate); margin-top: 5px; }
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  .toggle-row {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 20px;
+    font-size: 13px; color: var(--slate);
+  }
+  .toggle-row input { accent-color: var(--stamp-teal); }
+
+  button.submit {
+    background: var(--ink); color: var(--paper); border: none; border-radius: 2px;
+    padding: 13px 26px; font-size: 14px; font-weight: 600; letter-spacing: 0.03em;
+    cursor: pointer; font-family: 'Space Grotesk', sans-serif;
+    transition: transform 0.08s ease, background 0.15s ease;
+  }
+  button.submit:hover { background: var(--stamp-teal); }
+  button.submit:active { transform: scale(0.98); }
+  button.submit:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* signature element: rotated stamp */
+  .stamp {
+    position: absolute; top: 26px; right: 34px;
+    border: 2.5px solid var(--stamp-teal); color: var(--stamp-teal);
+    border-radius: 6px; padding: 6px 12px; font-size: 11px; font-weight: 700;
+    letter-spacing: 0.12em; text-transform: uppercase;
+    transform: rotate(6deg); opacity: 0.85;
+    font-family: 'Space Grotesk', sans-serif;
+  }
+
+  /* ---- Live log / terminal ---- */
+  .log-panel {
+    display: none; margin-top: 22px;
+    background: var(--ink); color: #CFE8DC; border-radius: 3px;
+    padding: 18px 20px; font-size: 12.5px; line-height: 1.7;
+    max-height: 260px; overflow-y: auto;
+  }
+  .log-panel .log-line { white-space: pre-wrap; }
+  .log-panel .log-line.dim { color: #7C9088; }
+  .log-cursor::after { content: '▌'; animation: blink 1s step-start infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* ---- Results ---- */
+  .results { margin-top: 34px; display: none; }
+  .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--hairline); margin-bottom: 24px; }
+  .tab {
+    padding: 10px 18px; font-size: 13px; font-weight: 600; color: var(--slate);
+    cursor: pointer; border-bottom: 2px solid transparent; user-select: none;
+    font-family: 'Space Grotesk', sans-serif; letter-spacing: 0.01em;
+  }
+  .tab.active { color: var(--ink); border-bottom-color: var(--stamp-teal); }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  .meta-strip {
+    display: flex; gap: 22px; margin-bottom: 22px; flex-wrap: wrap;
+  }
+  .meta-item { font-size: 12px; color: var(--slate); }
+  .meta-item b { color: var(--ink); font-family: 'Space Grotesk', sans-serif; font-size: 15px; display: block; }
+
+  .brief-body {
+    background: var(--panel); border: 1px solid var(--hairline); border-radius: 3px;
+    box-shadow: var(--shadow); padding: 30px 34px;
+  }
+  .brief-body h1 { font-size: 24px; font-family: 'Space Grotesk', sans-serif; margin-top: 0; }
+  .brief-body h2 {
+    font-size: 15px; text-transform: uppercase; letter-spacing: 0.08em;
+    font-family: 'Space Grotesk', sans-serif; border-bottom: 1px solid var(--hairline);
+    padding-bottom: 8px; margin-top: 34px;
+  }
+  .brief-body h3 { font-size: 14px; font-family: 'Space Grotesk', sans-serif; margin-top: 22px; }
+  .brief-body p, .brief-body li { font-size: 14.5px; line-height: 1.65; }
+  .brief-body code { font-family: 'JetBrains Mono', monospace; font-size: 0.92em; background: #F1F3EF; padding: 1px 5px; border-radius: 3px; }
+  .brief-body a { color: var(--stamp-teal); }
+  .brief-body em { color: var(--slate); }
+
+  .evidence-list { display: flex; flex-direction: column; gap: 10px; }
+  .evidence-card {
+    background: var(--panel); border: 1px solid var(--hairline); border-left: 3px solid var(--slate);
+    border-radius: 2px; padding: 14px 16px;
+  }
+  .evidence-card.positive { border-left-color: var(--stamp-teal); }
+  .evidence-card.negative { border-left-color: var(--stamp-rust); }
+  .evidence-card .top-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .evidence-card .co { font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 13px; }
+  .evidence-card .dim { font-size: 11px; color: var(--slate); text-transform: uppercase; letter-spacing: 0.06em; }
+  .evidence-card .quote { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; color: var(--ink); margin: 8px 0 6px; line-height: 1.55; }
+  .evidence-card .src { font-size: 11.5px; }
+  .evidence-card .src a { color: var(--slate); text-decoration: none; word-break: break-all; }
+  .evidence-card .src a:hover { text-decoration: underline; color: var(--stamp-teal); }
+
+  /* ---- Panel card (generic container used by new tabs) ---- */
+  .panel-card {
+    background: var(--panel); border: 1px solid var(--hairline); border-radius: 3px;
+    box-shadow: var(--shadow); padding: 24px 26px;
+  }
+  .panel-title {
+    font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 15px;
+    margin-bottom: 16px; letter-spacing: 0.01em;
+  }
+  .panel-title.accent-blue { color: #3B4E9C; }
+  .panel-title.accent-amber { color: var(--stamp-amber); }
+
+  /* ---- Data table (Landscape) ---- */
+  .data-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .data-table th {
+    text-align: left; font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--slate); font-weight: 700; padding: 0 12px 10px; border-bottom: 1px solid var(--hairline);
+  }
+  .data-table td { padding: 12px; border-bottom: 1px solid var(--hairline); vertical-align: top; }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table .co-name { font-family: 'Space Grotesk', sans-serif; font-weight: 600; }
+  .data-table .co-domain { color: var(--stamp-teal); font-size: 12.5px; font-family: 'JetBrains Mono', monospace; }
+  .data-table .co-domain.muted { color: var(--slate); font-style: italic; }
+  .role-badge {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+    padding: 3px 9px; border-radius: 20px; border: 1.5px solid;
+  }
+  .role-badge.target { color: var(--stamp-teal); border-color: var(--stamp-teal); }
+  .role-badge.competitor { color: var(--stamp-amber); border-color: var(--stamp-amber); }
+
+  /* ---- Feature matrix ---- */
+  .matrix-table th:not(:first-child), .matrix-table td:not(:first-child) { text-align: center; }
+  .matrix-table .topic-label { max-width: 260px; }
+  .matrix-cell { font-size: 16px; }
+  .matrix-cell.yes { color: var(--stamp-teal); }
+  .matrix-cell.no { color: var(--stamp-rust); }
+  .matrix-cell.limited { color: var(--stamp-amber); font-size: 11px; font-weight: 700; text-transform: uppercase; }
+  .matrix-cell.unknown { color: var(--hairline); }
+  .matrix-target-col { color: var(--stamp-teal); }
+
+  /* ---- Breakdown layout (competitor tabs + pain clusters side by side) ---- */
+  .breakdown-layout, .opportunity-layout {
+    display: grid; grid-template-columns: 1.3fr 1fr; gap: 18px; align-items: start;
+  }
+  @media (max-width: 720px) { .breakdown-layout, .opportunity-layout { grid-template-columns: 1fr; } }
+
+  .competitor-subtabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 18px; }
+  .competitor-subtab {
+    font-size: 12.5px; font-weight: 600; padding: 7px 14px; border-radius: 20px;
+    border: 1px solid var(--hairline); color: var(--slate); cursor: pointer;
+    font-family: 'Space Grotesk', sans-serif;
+  }
+  .competitor-subtab.active { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+
+  .breakdown-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 560px) { .breakdown-grid { grid-template-columns: 1fr; } }
+  .breakdown-box { border-radius: 3px; padding: 14px 16px; border: 1px solid var(--hairline); }
+  .breakdown-box.strengths { background: #F2F8F5; border-color: #BFE0D3; }
+  .breakdown-box.weaknesses { background: #FBEFEC; border-color: #EAC3B9; }
+  .breakdown-box.gaps { background: #FDF6E8; border-color: #EAD8A8; }
+  .breakdown-box.advantages { background: #EFF1FA; border-color: #C7CCEE; }
+  .breakdown-box h4 {
+    font-family: 'Space Grotesk', sans-serif; font-size: 12.5px; margin: 0 0 10px;
+    text-transform: uppercase; letter-spacing: 0.05em;
+  }
+  .breakdown-box.strengths h4 { color: var(--stamp-teal); }
+  .breakdown-box.weaknesses h4 { color: var(--stamp-rust); }
+  .breakdown-box.gaps h4 { color: var(--stamp-amber); }
+  .breakdown-box.advantages h4 { color: #3B4E9C; }
+  .breakdown-box ul { margin: 0; padding-left: 18px; }
+  .breakdown-box li { font-size: 12.5px; line-height: 1.55; margin-bottom: 7px; }
+  .breakdown-box .none { font-size: 12px; color: var(--slate); font-style: italic; }
+
+  /* ---- Pain point clusters (redesigned) ---- */
+  .pain-cluster {
+    border: 1px solid var(--hairline); border-radius: 3px; padding: 12px 14px; margin-bottom: 10px;
+  }
+  .pain-cluster .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .pain-cluster .summary { font-size: 13px; font-weight: 600; font-family: 'Space Grotesk', sans-serif; }
+  .badge-domain-wide {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--stamp-teal); border: 1.5px solid var(--stamp-teal); border-radius: 20px; padding: 3px 9px;
+    white-space: nowrap;
+  }
+  .badge-company-specific {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--slate); border: 1.5px solid var(--hairline); border-radius: 20px; padding: 3px 9px;
+    white-space: nowrap;
+  }
+  .pain-cluster .companies { font-size: 11.5px; color: var(--slate); margin-top: 6px; }
+  .pain-cluster .toggle-quotes { font-size: 11px; color: var(--stamp-teal); cursor: pointer; margin-top: 6px; display: inline-block; }
+  .pain-cluster .quotes { display: none; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--hairline); }
+  .pain-cluster .quotes.open { display: block; }
+  .pain-cluster .quotes .q { font-size: 12px; font-family: 'JetBrains Mono', monospace; margin-bottom: 6px; color: var(--ink); }
+  .pain-cluster .quotes .q a { color: var(--slate); }
+
+  /* ---- Checklist (Opportunities) ---- */
+  .checklist { display: flex; flex-direction: column; gap: 10px; }
+  .checklist-item { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; line-height: 1.55; }
+  .checklist-item .box {
+    flex-shrink: 0; width: 16px; height: 16px; border: 2px solid var(--stamp-teal); border-radius: 3px;
+    margin-top: 2px; display: flex; align-items: center; justify-content: center;
+    color: var(--stamp-teal); font-size: 11px; font-weight: 900;
+  }
+  .checklist-item .txt b { font-family: 'Space Grotesk', sans-serif; }
+  .checklist-item .src-tag { font-size: 11px; color: var(--slate); margin-left: 4px; }
+
+  .empty-note { color: var(--slate); font-size: 13.5px; font-style: italic; padding: 20px 0; }
+
+  .downloads { display: flex; gap: 10px; margin-top: 26px; }
+  .downloads a {
+    font-size: 12.5px; font-weight: 600; color: var(--ink); text-decoration: none;
+    border: 1px solid var(--hairline); border-radius: 2px; padding: 9px 16px;
+    font-family: 'Space Grotesk', sans-serif;
+  }
+  .downloads a:hover { border-color: var(--stamp-teal); color: var(--stamp-teal); }
+
+  .error-box {
+    display: none; margin-top: 22px; background: #FBEDEA; border: 1px solid var(--stamp-rust);
+    color: #7A2C1D; padding: 14px 18px; border-radius: 3px; font-size: 13.5px;
+  }
+
+  .fallback-notice {
+    display: none; background: #FBF3E4; border: 1px solid var(--stamp-amber);
+    color: #6B4E14; padding: 12px 16px; border-radius: 3px; font-size: 13px;
+    margin-bottom: 20px; line-height: 1.5;
+  }
+
+  ::-webkit-scrollbar { width: 8px; }
+  ::-webkit-scrollbar-thumb { background: #4a5a55; border-radius: 4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="masthead">
+    <div>
+      <div class="title display">Competitive Intelligence Agent</div>
+    </div>
+    <div class="subtitle mono">every claim traced to a quote</div>
+  </header>
+
+  <div class="case-panel">
+    <div class="stamp">grounded ✓</div>
+    <div class="eyebrow">Open a case</div>
+    <h1 class="display">Who are we investigating?</h1>
+
+    <div class="field">
+      <label for="company">Target company</label>
+      <input type="text" id="company" placeholder="e.g. Linear, Notion, Figma..." autocomplete="off">
+    </div>
+
+    <div class="field">
+      <label for="description">One-line description <span style="text-transform:none;font-weight:400;">(optional, helps discovery)</span></label>
+      <input type="text" id="description" placeholder="e.g. issue tracking software for product teams">
+    </div>
+
+    <div class="row-2">
+      <div class="field">
+        <label for="domain">Domain <span style="text-transform:none;font-weight:400;">(optional)</span></label>
+        <input type="text" id="domain" placeholder="e.g. linear.app">
+      </div>
+      <div class="field">
+        <label for="competitors">Known competitors <span style="text-transform:none;font-weight:400;">(optional)</span></label>
+        <input type="text" id="competitors" placeholder="comma-separated, leave blank to auto-discover">
+      </div>
+    </div>
+
+    <div class="toggle-row">
+      <input type="checkbox" id="autoDiscover" checked>
+      <label for="autoDiscover" style="margin:0;text-transform:none;font-weight:400;letter-spacing:0;">
+        Auto-discover competitors via web search if none are listed above
+      </label>
+    </div>
+
+    <button class="submit" id="runBtn" onclick="runInvestigation()">Open Investigation →</button>
+
+    <div class="log-panel mono" id="logPanel"></div>
+    <div class="error-box" id="errorBox"></div>
+  </div>
+
+  <div class="results" id="results">
+    <div class="fallback-notice" id="fallbackNotice"></div>
+    <div class="meta-strip" id="metaStrip"></div>
+
+    <div class="tabs">
+      <div class="tab active" data-tab="landscape">Landscape</div>
+      <div class="tab" data-tab="features">Feature Matrix</div>
+      <div class="tab" data-tab="breakdown">Breakdown</div>
+      <div class="tab" data-tab="opportunities">Opportunities</div>
+      <div class="tab" data-tab="brief">Full Brief</div>
+      <div class="tab" data-tab="claims">Raw Evidence</div>
+    </div>
+
+    <div class="tab-content active" id="tab-landscape">
+      <div class="panel-card">
+        <table class="data-table" id="landscapeTable"></table>
+      </div>
+    </div>
+
+    <div class="tab-content" id="tab-features">
+      <div class="panel-card">
+        <table class="data-table matrix-table" id="featureMatrixTable"></table>
+        <div class="empty-note" id="featureMatrixEmpty" style="display:none;">No comparable feature topics surfaced across companies yet.</div>
+      </div>
+    </div>
+
+    <div class="tab-content" id="tab-breakdown">
+      <div class="breakdown-layout">
+        <div class="panel-card">
+          <div class="panel-title">Competitor Breakdown</div>
+          <div class="competitor-subtabs" id="competitorSubtabs"></div>
+          <div id="competitorBreakdownBody"></div>
+        </div>
+        <div class="panel-card">
+          <div class="panel-title">Pain Point Clusters</div>
+          <div class="evidence-list" id="painClusterList"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-content" id="tab-opportunities">
+      <div class="opportunity-layout">
+        <div class="panel-card">
+          <div class="panel-title accent-blue">Opportunities to Exploit Weaknesses</div>
+          <div class="checklist" id="exploitWeaknessesList"></div>
+        </div>
+        <div class="panel-card">
+          <div class="panel-title accent-amber">Market Feature Gap Checklist</div>
+          <div class="checklist" id="featureGapsList"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-content" id="tab-brief">
+      <div class="brief-body" id="briefBody"></div>
+    </div>
+
+    <div class="tab-content" id="tab-claims">
+      <div class="evidence-list" id="claimsList"></div>
+    </div>
+
+    <div class="downloads">
+      <a id="dlBrief" download="competitive_brief.md">↓ competitive_brief.md</a>
+      <a id="dlEvidence" download="evidence.json">↓ evidence.json</a>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let currentJobId = null;
+let pollTimer = null;
+let logCount = 0;
+
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
+  });
+});
+
+function appendLog(msg, dim) {
+  // Only show processing steps (core pipeline steps) - filter out info/status messages
+  const isProcessingStep = msg.includes('Step ') || 
+                          msg.includes('Filing case') || 
+                          msg.includes('Discovered') || 
+                          msg.includes('failed') || 
+                          msg.includes('error') ||
+                          msg.includes('Total documents');
+  
+  if (!isProcessingStep) return; // Skip non-essential log messages
+  
+  const panel = document.getElementById('logPanel');
+  const line = document.createElement('div');
+  line.className = 'log-line' + (dim ? ' dim' : '');
+  line.textContent = msg;
+  panel.appendChild(line);
+  panel.scrollTop = panel.scrollHeight;
+}
+
+async function runInvestigation() {
+  const company = document.getElementById('company').value.trim();
+  if (!company) { document.getElementById('company').focus(); return; }
+
+  const description = document.getElementById('description').value.trim();
+  const domain = document.getElementById('domain').value.trim();
+  const competitors = document.getElementById('competitors').value.trim();
+  const autoDiscover = document.getElementById('autoDiscover').checked;
+
+  const btn = document.getElementById('runBtn');
+  btn.disabled = true;
+  btn.textContent = 'Investigating…';
+
+  document.getElementById('logPanel').style.display = 'block';
+  document.getElementById('logPanel').innerHTML = '';
+  document.getElementById('errorBox').style.display = 'none';
+  document.getElementById('results').style.display = 'none';
+  logCount = 0;
+  appendLog('Filing case for "' + company + '"...', true);
+
+  try {
+    const resp = await fetch('/api/run', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({company, description, domain, competitors, auto_discover: autoDiscover})
+    });
+    const data = await resp.json();
+    if (data.error) {
+      showError(data.error);
+      resetButton();
+      return;
+    }
+    currentJobId = data.job_id;
+    pollTimer = setInterval(pollStatus, 600); // Poll more frequently for better UI responsiveness
+  } catch (e) {
+    showError('Could not reach the server: ' + e.message);
+    resetButton();
+  }
+}
+
+function resetButton() {
+  const btn = document.getElementById('runBtn');
+  btn.disabled = false;
+  btn.textContent = 'Open Investigation →';
+}
+
+function showError(msg) {
+  const box = document.getElementById('errorBox');
+  box.textContent = msg;
+  box.style.display = 'block';
+}
+
+async function pollStatus() {
+  if (!currentJobId) return;
+  const resp = await fetch('/api/status/' + currentJobId);
+  const data = await resp.json();
+
+  for (let i = logCount; i < data.logs.length; i++) {
+    appendLog(data.logs[i]);
+  }
+  logCount = data.logs.length;
+
+  if (data.status === 'done') {
+    clearInterval(pollTimer);
+    resetButton();
+    renderResults(data.result);
+  } else if (data.status === 'error') {
+    clearInterval(pollTimer);
+    resetButton();
+    showError('Investigation failed: ' + data.error);
+  }
+}
+
+function stanceClass(stance) {
+  if (stance === 'positive') return 'positive';
+  if (stance === 'negative') return 'negative';
+  return '';
+}
+
+function escapeHtml(s) {
+  return (s || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function renderLandscapeTable(result) {
+  const table = document.getElementById('landscapeTable');
+  const rows = result.competitors_table || [];
+  if (rows.length === 0) {
+    table.innerHTML = '<tr><td class="empty-note">No competitors to show.</td></tr>';
+    return;
+  }
+  table.innerHTML = `
+    <thead><tr><th>Company</th><th>Website</th><th>Description</th><th>Role</th></tr></thead>
+    <tbody>
+      ${rows.map(c => `
+        <tr>
+          <td class="co-name">${escapeHtml(c.name)}</td>
+          <td>${c.domain
+              ? `<span class="co-domain">${escapeHtml(c.domain)}</span>`
+              : (c.role === 'target' ? '<span class="co-domain muted">Target</span>' : '<span class="co-domain muted">domain unknown</span>')}</td>
+          <td>${escapeHtml(c.description) || '<span class="empty-note" style="padding:0;">no description</span>'}</td>
+          <td><span class="role-badge ${c.role}">${c.role}</span></td>
+        </tr>
+      `).join('')}
+    </tbody>
+  `;
+}
+
+function matrixCellDisplay(status) {
+  const map = { yes: '✓', no: '✕', limited: 'Limited', unknown: '—' };
+  return `<span class="matrix-cell ${status}">${map[status] || '—'}</span>`;
+}
+
+function renderFeatureMatrix(result) {
+  const table = document.getElementById('featureMatrixTable');
+  const emptyNote = document.getElementById('featureMatrixEmpty');
+  const topics = (result.feature_matrix && result.feature_matrix.topics) || [];
+  const companies = (result.competitors_table || []).map(c => c.name);
+
+  if (topics.length === 0) {
+    table.innerHTML = '';
+    emptyNote.style.display = 'block';
+    return;
+  }
+  emptyNote.style.display = 'none';
+  table.innerHTML = `
+    <thead>
+      <tr>
+        <th>Feature Topic</th>
+        ${companies.map((name, i) => `<th class="${i === 0 ? 'matrix-target-col' : ''}">${escapeHtml(name)}${i === 0 ? ' <span style="font-size:9px;">(target)</span>' : ''}</th>`).join('')}
+      </tr>
+    </thead>
+    <tbody>
+      ${topics.map(t => `
+        <tr>
+          <td class="topic-label">${escapeHtml(t.label)}</td>
+          ${companies.map(name => `<td>${matrixCellDisplay(t.cells[name] || 'unknown')}</td>`).join('')}
+        </tr>
+      `).join('')}
+    </tbody>
+  `;
+}
+
+function renderCompetitorBreakdown(result) {
+  const subtabs = document.getElementById('competitorSubtabs');
+  const body = document.getElementById('competitorBreakdownBody');
+  const breakdown = result.competitor_breakdown || {};
+  const names = Object.keys(breakdown);
+
+  if (names.length === 0) {
+    subtabs.innerHTML = '';
+    body.innerHTML = '<div class="empty-note">No competitors to break down.</div>';
+    return;
+  }
+
+  subtabs.innerHTML = names.map((n, i) =>
+    `<div class="competitor-subtab ${i === 0 ? 'active' : ''}" data-competitor="${escapeHtml(n)}">${escapeHtml(n)}</div>`
+  ).join('');
+
+  function renderBox(cls, title, items, kind) {
+    if (!items || items.length === 0) {
+      return `<div class="breakdown-box ${cls}"><h4>${title}</h4><div class="none">None surfaced.</div></div>`;
+    }
+    // Limit to 5 items per section
+    const limitedItems = items.slice(0, 5);
+    const lis = limitedItems.map(it => {
+      if (kind === 'claim') return `<li>${escapeHtml(it.statement)}</li>`;
+      return `<li>${escapeHtml(it.detail)}</li>`;
+    }).join('');
+    const moreCount = items.length - limitedItems.length;
+    const moreNote = moreCount > 0 ? `<li style="font-style:italic;color:var(--slate);">...and ${moreCount} more</li>` : '';
+    return `<div class="breakdown-box ${cls}"><h4>${title}</h4><ul>${lis}${moreNote}</ul></div>`;
+  }
+
+  function showCompetitor(name) {
+    const d = breakdown[name] || {};
+    body.innerHTML = `
+      <div class="breakdown-grid">
+        ${renderBox('strengths', 'Strengths', d.strengths, 'claim')}
+        ${renderBox('weaknesses', 'Weaknesses', d.weaknesses, 'claim')}
+        ${renderBox('gaps', 'Gaps (they do, we don\'t)', d.gaps, 'gap')}
+        ${renderBox('advantages', 'Our Advantages', d.our_advantages, 'gap')}
+      </div>
+    `;
+  }
+
+  subtabs.querySelectorAll('.competitor-subtab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      subtabs.querySelectorAll('.competitor-subtab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      showCompetitor(tab.dataset.competitor);
+    });
+  });
+
+  showCompetitor(names[0]);
+}
+
+function renderPainClusters(result) {
+  const list = document.getElementById('painClusterList');
+  const points = (result.pain_points_view || []).slice(0, 5); // Limit to 5 pain points
+  list.innerHTML = '';
+  if (points.length === 0) {
+    list.innerHTML = '<div class="empty-note">No recurring complaints clustered across the collected discussion.</div>';
+    return;
+  }
+  points.forEach((p, idx) => {
+    const el = document.createElement('div');
+    el.className = 'pain-cluster';
+    const badge = p.is_domain_wide
+      ? '<span class="badge-domain-wide">Domain-wide</span>'
+      : '<span class="badge-company-specific">Company-specific</span>';
+    el.innerHTML = `
+      <div class="row">
+        <span class="summary">${escapeHtml(p.summary)}</span>
+        ${badge}
+      </div>
+      <div class="companies">Seen for: ${p.companies.map(escapeHtml).join(', ')} — ${p.quotes.length} mention(s)</div>
+      <div class="toggle-quotes" data-idx="${idx}">Show supporting quotes ▾</div>
+      <div class="quotes" id="painQuotes${idx}">
+        ${p.quotes.map(q => `<div class="q">"${escapeHtml(q.quote)}" — <a href="${q.source_url}" target="_blank" rel="noopener">${escapeHtml(q.platform)}</a> (${escapeHtml(q.company)})</div>`).join('')}
+      </div>
+    `;
+    list.appendChild(el);
+  });
+  list.querySelectorAll('.toggle-quotes').forEach(t => {
+    t.addEventListener('click', () => {
+      const q = document.getElementById('painQuotes' + t.dataset.idx);
+      const open = q.classList.toggle('open');
+      t.textContent = open ? 'Hide supporting quotes ▴' : 'Show supporting quotes ▾';
+    });
+  });
+}
+
+function renderOpportunityChecklist(result) {
+  const checklist = result.opportunity_checklist || { exploit_weaknesses: [], feature_gaps: [] };
+
+  const exploitList = document.getElementById('exploitWeaknessesList');
+  // Limit to 5 exploit weaknesses
+  const exploitItems = (checklist.exploit_weaknesses || []).slice(0, 5);
+  exploitList.innerHTML = exploitItems.length === 0
+    ? '<div class="empty-note">No competitor weaknesses surfaced to exploit yet.</div>'
+    : exploitItems.map(item => `
+        <div class="checklist-item">
+          <div class="box">✓</div>
+          <div class="txt">${escapeHtml(item.text)}<span class="src-tag">[${escapeHtml(item.dimension)}]</span></div>
+        </div>
+      `).join('');
+
+  const gapsList = document.getElementById('featureGapsList');
+  // Limit to 5 feature gaps
+  const gapItems = (checklist.feature_gaps || []).slice(0, 5);
+  gapsList.innerHTML = gapItems.length === 0
+    ? '<div class="empty-note">No clear feature gaps surfaced yet.</div>'
+    : gapItems.map(item => `
+        <div class="checklist-item">
+          <div class="box" style="border-color:var(--stamp-amber);color:var(--stamp-amber);">✓</div>
+          <div class="txt">${escapeHtml(item.text)}</div>
+        </div>
+      `).join('');
+}
+
+function renderResults(result) {
+  document.getElementById('results').style.display = 'block';
+
+  const notice = document.getElementById('fallbackNotice');
+  if (result.used_fallback) {
+    notice.style.display = 'block';
+    notice.innerHTML = '⚠ Live sources (Reddit, web search) couldn\'t be reached from this network, ' +
+      'so this brief uses Claude\'s general knowledge instead of live citations. Items below marked ' +
+      '<b>"Claude\'s general knowledge"</b> are a starting point, not verified evidence.';
+  } else {
+    notice.style.display = 'none';
+  }
+
+  const meta = document.getElementById('metaStrip');
+  meta.innerHTML = `
+    <div class="meta-item"><b>${result.claim_count}</b>grounded claims</div>
+    <div class="meta-item"><b>${result.pain_point_count}</b>pain point clusters</div>
+    <div class="meta-item"><b>${result.accepted_competitors.length}</b>competitors ${result.discovered ? '(auto-discovered)' : ''}</div>
+    <div class="meta-item"><b>${result.skip_count}</b>sources skipped gracefully</div>
+  `;
+
+  renderLandscapeTable(result);
+  renderFeatureMatrix(result);
+  renderCompetitorBreakdown(result);
+  renderPainClusters(result);
+  renderOpportunityChecklist(result);
+
+  document.getElementById('briefBody').innerHTML = result.brief_html;
+
+  const claimsList = document.getElementById('claimsList');
+  claimsList.innerHTML = '';
+  if (result.evidence.claims.length === 0) {
+    claimsList.innerHTML = '<div class="empty-note">No grounded claims were extracted from the collected discussion.</div>';
+  } else {
+    // Show top 5 claims, indicate if more exist
+    const topClaims = result.evidence.claims.slice(0, 5);
+    topClaims.forEach(c => {
+      const card = document.createElement('div');
+      card.className = 'evidence-card ' + stanceClass(c.stance);
+      const srcLine = c.platform === 'model_knowledge'
+        ? `<span style="color:var(--stamp-amber);font-weight:600;">⚠ Claude's general knowledge — no live source</span>`
+        : `<a href="${c.source_url}" target="_blank" rel="noopener">${c.platform} → ${c.source_url}</a>`;
+      card.innerHTML = `
+        <div class="top-row">
+          <span class="co">${escapeHtml(c.company)}</span>
+          <span class="dim">${escapeHtml(c.dimension)} · ${escapeHtml(c.stance)}</span>
+        </div>
+        <div class="quote">"${escapeHtml(c.quote)}"</div>
+        <div class="src">${srcLine}</div>
+      `;
+      claimsList.appendChild(card);
+    });
+    
+    if (result.evidence.claims.length > 5) {
+      const moreNote = document.createElement('div');
+      moreNote.className = 'empty-note';
+      moreNote.textContent = `... and ${result.evidence.claims.length - 5} more claims (see full brief below)`;
+      claimsList.appendChild(moreNote);
+    }
+  }
+
+  const briefBlob = new Blob([result.brief_md], {type: 'text/markdown'});
+  document.getElementById('dlBrief').href = URL.createObjectURL(briefBlob);
+  const evidenceBlob = new Blob([JSON.stringify(result.evidence, null, 2)], {type: 'application/json'});
+  document.getElementById('dlEvidence').href = URL.createObjectURL(evidenceBlob);
+}
+</script>
+</body>
+</html>
